@@ -20,12 +20,15 @@ player = requests.get(f"{base}/players/%23{PLAYER_TAG}", headers=bs_headers, tim
 player.raise_for_status()
 trophies = player.json()["trophies"]
 
-requests.post(
+r_trophy = requests.post(
     f"{SUPABASE_URL}/rest/v1/trophy_history",
     headers=sb_headers,
     json={"trophies": trophies},
     timeout=15,
-).raise_for_status()
+)
+if not r_trophy.ok:
+    print("TROPHY ERROR:", r_trophy.status_code, r_trophy.text)
+    r_trophy.raise_for_status()
 
 log = requests.get(f"{base}/players/%23{PLAYER_TAG}/battlelog", headers=bs_headers, timeout=15)
 log.raise_for_status()
@@ -53,9 +56,12 @@ for item in log.json().get("items", []):
     })
 
 if rows:
-    requests.post(
+    r_battles = requests.post(
         f"{SUPABASE_URL}/rest/v1/battles?on_conflict=battle_time",
         headers=sb_headers,
         json=rows,
         timeout=15,
-    ).raise_for_status()
+    )
+    if not r_battles.ok:
+        print("BATTLES ERROR:", r_battles.status_code, r_battles.text)
+        r_battles.raise_for_status()
