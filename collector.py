@@ -33,6 +33,13 @@ if not r_trophy.ok:
 log = requests.get(f"{base}/players/%23{PLAYER_TAG}/battlelog", headers=bs_headers, timeout=15)
 log.raise_for_status()
 
+def map_battle_type(raw_type):
+    if raw_type == "soloRanked":
+        return "ranked"
+    if raw_type == "ranked":
+        return "ladder"
+    return raw_type
+
 rows = []
 for item in log.json().get("items", []):
     battle = item.get("battle", {})
@@ -48,6 +55,7 @@ for item in log.json().get("items", []):
                 brawler = p.get("brawler", {}).get("name")
     rows.append({
         "battle_time": item["battleTime"],
+        "battle_type": map_battle_type(battle.get("type")),
         "mode": event.get("mode") or battle.get("mode"),
         "map": event.get("map"),
         "brawler": brawler,
