@@ -20,15 +20,29 @@ player = requests.get(f"{base}/players/%23{PLAYER_TAG}", headers=bs_headers, tim
 player.raise_for_status()
 trophies = player.json()["trophies"]
 
-r_trophy = requests.post(
+latest_res = requests.get(
     f"{SUPABASE_URL}/rest/v1/trophy_history",
     headers=sb_headers,
-    json={"trophies": trophies},
+    params={"select": "trophies", "order": "created_at.desc", "limit": "1"},
     timeout=15,
 )
-if not r_trophy.ok:
-    print("TROPHY ERROR:", r_trophy.status_code, r_trophy.text)
-    r_trophy.raise_for_status()
+latest_res.raise_for_status()
+latest_data = latest_res.json()
+last_trophies = latest_data[0]["trophies"] if latest_data else None
+
+if last_trophies != trophies:
+    r_trophy = requests.post(
+        f"{SUPABASE_URL}/rest/v1/trophy_history",
+        headers=sb_headers,
+        json={"trophies": trophies},
+        timeout=15,
+    )
+    if not r_trophy.ok:
+        print("TROPHY ERROR:", r_trophy.status_code, r_trophy.text)
+        r_trophy.raise_for_status()
+    print(f"Trophies changed: {last_trophies} -> {trophies} (saved)")
+else:
+    print(f"No trophy change ({trophies}), skipped.")
 
 log = requests.get(f"{base}/players/%23{PLAYER_TAG}/battlelog", headers=bs_headers, timeout=15)
 log.raise_for_status()
