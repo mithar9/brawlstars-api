@@ -593,6 +593,22 @@
     }
 
     // ==================== RENDER: LINE CHART ====================
+
+    function collapseToDailyLast(rows) {
+    const byDay = new Map();
+  
+    for (const r of rows) {
+      const d = r.date;
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const existing = byDay.get(key);
+      if (!existing || d.getTime() >= existing.date.getTime()) {
+        byDay.set(key, r);
+      }
+    }
+  
+    return Array.from(byDay.values()).sort((a, b) => a.date - b.date);
+  }
+    
     function renderLineChart() {
       const now = new Date();
       let filtered = trophyHistory;
@@ -611,20 +627,22 @@
         filtered = trophyHistory.filter(r => r.date.getTime() >= cutoff);
       }
 
+      const points = lineRange === 'today' ? filtered : collapseToDailyLast(filtered);
+
       const emptyEl = document.getElementById('lineChartEmpty');
-      if (!filtered.length) {
+      if (!points.length) {
         emptyEl.classList.remove('hidden');
         if (lineChart) { lineChart.destroy(); lineChart = null; }
         return;
       }
       emptyEl.classList.add('hidden');
 
-      const labels = filtered.map(r =>
+      const labels = points.map(r =>
         lineRange === 'today'
           ? r.date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
           : r.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
       );
-      const data = filtered.map(r => r.trophies);
+      const data = points.map(r => r.trophies);
 
       const ctx = document.getElementById('trophyLineChart').getContext('2d');
       if (lineChart) lineChart.destroy();
@@ -641,7 +659,7 @@
             fill: true,
             tension: 0.25,
             borderWidth: 2.5,
-            pointRadius: filtered.length > 60 ? 0 : 3,
+            pointRadius: points.length > 60 ? 0 : 3,
             pointHoverRadius: 5,
             pointBackgroundColor: '#B47AFF',
           }],
